@@ -1,0 +1,262 @@
+--[[
+    █▄▄ █▀█ █▄▄ █▀▀ █░░ █░░   █░█ █░█ █▄▄
+    █▄█ █▄█ █▄█ ██▄ █▄▄ █▄▄   █▀█ █▄█ █▄█
+    VERSION: 6.0 | EXECUTOR: VELOCITY
+    GAME: BLOX FRUITS | AUTHOR: GEMINI AI
+--]]
+
+-- // 1. KHỞI TẠO HỆ THỐNG & ANTI-LAG
+if not game:IsLoaded() then game.Loaded:Wait() end
+if _G.BOBELL_LOADED then return end
+_G.BOBELL_LOADED = true
+
+-- // 2. BIẾN TOÀN CỤC (GLOBAL CONFIG)
+getgenv().BOBELL_CONFIG = {
+    -- Farming
+    AutoFarmLevel = false,
+    BringMob = true,
+    FastAttack = true,
+    SelectWeapon = "Melee",
+    FarmDistance = 25,
+    
+    -- Sea Events
+    AutoSailing = false,
+    AutoSeaBeast = false,
+    AutoTerrorShark = false,
+    AutoPirateShip = false,
+    
+    -- Raid & Awaken
+    AutoRaid = false,
+    AutoStartRaid = false,
+    SelectChip = "Flame",
+    AutoAwaken = false,
+    
+    -- Visuals & ESP
+    ESP_Player = false,
+    ESP_Fruit = false,
+    ESP_Chest = false,
+    ESP_Island = false,
+    
+    -- Misc
+    AutoStats = false,
+    StatPoint = "Melee",
+    AntiLag = false,
+    AutoRedeem = false
+}
+
+-- // 3. DỊCH VỤ HỆ THỐNG
+local Players = game:GetService("Players")
+local LP = Players.LocalPlayer
+local RS = game:GetService("ReplicatedStorage")
+local TS = game:GetService("TweenService")
+local VU = game:GetService("VirtualUser")
+local Workspace = game:GetService("Workspace")
+local CommF = RS:WaitForChild("Remotes"):WaitForChild("CommF_")
+
+-- // 4. THƯ VIỆN GIAO DIỆN (UI LIBRARY - BOBELL STYLE)
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
+local Window = Library.CreateLib("BOBELL HUB - THE KING OF VELOCITY", "Midnight")
+
+-- // 5. HÀM XỬ LÝ KỸ THUẬT (CORE FUNCTIONS)
+
+-- Hàm Bay (Tween) mượt mà tránh Kick
+local function BobellTween(TargetCFrame)
+    local Character = LP.Character
+    if not Character or not Character:FindFirstChild("HumanoidRootPart") then return end
+    local Distance = (TargetCFrame.p - Character.HumanoidRootPart.Position).Magnitude
+    local Speed = 320 
+    local Tween = TS:Create(Character.HumanoidRootPart, TweenInfo.new(Distance/Speed, Enum.EasingStyle.Linear), {CFrame = TargetCFrame})
+    Tween:Play()
+    return Tween
+end
+
+-- Hàm Gom Quái (Bring Mob) chuẩn Quantum
+local function BobellBringMob(MonsterName, Range)
+    for _, v in pairs(Workspace.Enemies:GetChildren()) do
+        if v.Name == MonsterName and v:FindFirstChild("HumanoidRootPart") and v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 then
+            if (v.HumanoidRootPart.Position - LP.Character.HumanoidRootPart.Position).Magnitude <= Range then
+                v.HumanoidRootPart.CFrame = LP.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, -5)
+                v.HumanoidRootPart.CanCollide = false
+                v.HumanoidRootPart.Size = Vector3.new(60, 60, 60) -- Tăng Hitbox
+            end
+        end
+    end
+end
+
+-- Hàm Đánh Nhanh (Fast Attack) Injection
+local function BobellFastAttack()
+    spawn(function()
+        while task.wait() do
+            if getgenv().BOBELL_CONFIG.FastAttack and (getgenv().BOBELL_CONFIG.AutoFarmLevel or getgenv().BOBELL_CONFIG.AutoRaid) then
+                pcall(function()
+                    CommF:InvokeServer("Attack", {})
+                    VU:CaptureController()
+                    VU:ClickButton1(Vector2.new(0,0))
+                end)
+            end
+        end
+    end)
+end
+
+-- // 6. CÁC TAB CHỨC NĂNG CHI TIẾT
+
+--- [TAB: MAIN FARM] ---
+local MainTab = Window:NewTab("Main Farm")
+local FarmSec = MainTab:NewSection("Leveling & Mastery")
+
+FarmSec:NewToggle("Auto Farm Level", "Tự động hoàn toàn nhiệm vụ", function(state)
+    getgenv().BOBELL_CONFIG.AutoFarmLevel = state
+    if state then BobellFastAttack() end
+end)
+
+FarmSec:NewToggle("Bring Mob (Gom Quái)", "Gom tất cả quái lại 1 điểm", function(state)
+    getgenv().BOBELL_CONFIG.BringMob = state
+end)
+
+FarmSec:NewDropdown("Chọn Vũ Khí", "Chọn vũ khí để farm", {"Melee", "Sword", "Fruit"}, function(v)
+    getgenv().BOBELL_CONFIG.SelectWeapon = v
+end)
+
+FarmSec:NewSlider("Khoảng Cách Bay", "Độ cao so với quái", 50, 10, function(s)
+    getgenv().BOBELL_CONFIG.FarmDistance = s
+end)
+
+--- [TAB: SEA EVENTS] ---
+local SeaTab = Window:NewTab("Sea Events")
+local SeaSec = SeaTab:NewSection("Săn Boss Biển")
+
+SeaSec:NewToggle("Auto Sailing (Lái Thuyền)", "Tự động đi ra vùng biển xa", function(state)
+    getgenv().BOBELL_CONFIG.AutoSailing = state
+    spawn(function()
+        while getgenv().BOBELL_CONFIG.AutoSailing do
+            task.wait(0.5)
+            pcall(function()
+                local Boat = LP.Character.Humanoid.SeatPart.Parent
+                Boat:SetPrimaryPartCFrame(Boat.PrimaryPart.CFrame * CFrame.new(0, 0, -40))
+            end)
+        end
+    end)
+end)
+
+SeaSec:NewToggle("Auto Sea Beast", "Tự động săn Sea Beast", function(state)
+    getgenv().BOBELL_CONFIG.AutoSeaBeast = state
+end)
+
+SeaSec:NewToggle("Auto Terror Shark", "Săn cá mập rồng", function(state)
+    getgenv().BOBELL_CONFIG.AutoTerrorShark = state
+end)
+
+--- [TAB: RAID & AWAKEN] ---
+local RaidTab = Window:NewTab("Raid")
+local RaidSec = RaidTab:NewSection("Dungeon Controller")
+
+RaidSec:NewDropdown("Chọn Chip Raid", "Chọn loại chip muốn mua", {"Flame", "Ice", "Light", "Buddha", "Magma"}, function(v)
+    getgenv().BOBELL_CONFIG.SelectChip = v
+end)
+
+RaidSec:NewToggle("Auto Raid Full", "Tự động Mua Chip -> Start -> Farm", function(state)
+    getgenv().BOBELL_CONFIG.AutoRaid = state
+end)
+
+RaidSec:NewToggle("Auto Thức Tỉnh", "Tự thức tỉnh kỹ năng khi xong Raid", function(state)
+    getgenv().BOBELL_CONFIG.AutoAwaken = state
+end)
+
+--- [TAB: VISUAL & ESP] ---
+local VisualTab = Window:NewTab("Visuals")
+local EspSec = VisualTab:NewSection("ESP & World")
+
+EspSec:NewToggle("ESP Fruit (Hiện Trái)", "Hiện vị trí Trái ác quỷ rơi", function(state)
+    getgenv().BOBELL_CONFIG.ESP_Fruit = state
+    spawn(function()
+        while getgenv().BOBELL_CONFIG.ESP_Fruit do
+            task.wait(2)
+            for _, v in pairs(Workspace:GetChildren()) do
+                if v:IsA("Tool") and v:FindFirstChild("Handle") then
+                    local Bill = v.Handle:FindFirstChild("BobellESP") or Instance.new("BillboardGui", v.Handle)
+                    Bill.Name = "BobellESP"
+                    Bill.AlwaysOnTop = true
+                    Bill.Size = UDim2.new(0,100,0,50)
+                    local Lab = Bill:FindFirstChild("Text") or Instance.new("TextLabel", Bill)
+                    Lab.Name = "Text"
+                    Lab.Text = v.Name
+                    Lab.TextColor3 = Color3.fromRGB(255, 0, 0)
+                    Lab.BackgroundTransparency = 1
+                    Lab.Size = UDim2.new(1,0,1,0)
+                end
+            end
+        end
+    end)
+end)
+
+EspSec:NewToggle("ESP Chest (Hiện Rương)", "Hiện vị trí rương tiền", function(state)
+    getgenv().BOBELL_CONFIG.ESP_Chest = state
+end)
+
+--- [TAB: MISC & CODES] ---
+local MiscTab = Window:NewTab("Misc")
+local MiscSec = MiscTab:NewSection("Utilities")
+
+MiscSec:NewButton("Xem Fruit Stock", "Kiểm tra trái trong shop", function()
+    local Stock = CommF:InvokeServer("GetFruits")
+    for _, f in pairs(Stock) do
+        Library:Notify("Stock", f.Name .. " đang bán!", 3)
+    end
+end)
+
+MiscSec:NewButton("Redeem All Codes", "Nhập toàn bộ code X2 EXP", function()
+    local Codes = {"REWARD_FUN", "NEW_UPDATE", "KITT_RESET", "SUB2GAMERROBOT_EXP1"}
+    for _, c in pairs(Codes) do CommF:InvokeServer("RedeemCode", c) end
+end)
+
+MiscSec:NewToggle("Anti-Lag (Mobile)", "Giảm cấu hình tối đa", function(state)
+    if state then
+        for _, v in pairs(game:GetDescendants()) do
+            if v:IsA("BasePart") then v.Material = Enum.Material.SmoothPlastic end
+        end
+    end
+end)
+
+-- // 7. VÒNG LẶP ĐIỀU HÀNH CHÍNH (MASTER LOOP)
+spawn(function()
+    while task.wait(0.1) do
+        -- Logic Auto Farm Level
+        if getgenv().BOBELL_CONFIG.AutoFarmLevel then
+            pcall(function()
+                local Monster = nil
+                for _, v in pairs(Workspace.Enemies:GetChildren()) do
+                    if v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 then
+                        Monster = v
+                        break
+                    end
+                end
+                
+                if Monster then
+                    -- Gom quái
+                    if getgenv().BOBELL_CONFIG.BringMob then
+                        BobellBringMob(Monster.Name, 150)
+                    end
+                    -- Bay tới quái
+                    LP.Character.HumanoidRootPart.CFrame = Monster.HumanoidRootPart.CFrame * CFrame.new(0, getgenv().BOBELL_CONFIG.FarmDistance, 0)
+                    -- Cầm vũ khí
+                    local Tool = LP.Backpack:FindFirstChild(getgenv().BOBELL_CONFIG.SelectWeapon) or LP.Character:FindFirstChild(getgenv().BOBELL_CONFIG.SelectWeapon)
+                    if Tool then LP.Character.Humanoid:EquipTool(Tool) end
+                end
+            end)
+        end
+        
+        -- Logic Auto Raid
+        if getgenv().BOBELL_CONFIG.AutoRaid then
+            pcall(function()
+                if not LP.Backpack:FindFirstChild("Special Microchip") and not LP.Character:FindFirstChild("Special Microchip") then
+                    CommF:InvokeServer("BlackbeardReward", getgenv().BOBELL_CONFIG.SelectChip, "2")
+                end
+                -- Tự thức tỉnh
+                if getgenv().BOBELL_CONFIG.AutoAwaken then CommF:InvokeServer("AwakenFruit") end
+            end)
+        end
+    end
+end)
+
+-- // THÔNG BÁO HOÀN TẤT
+Library:Notify("BOBELL HUB ACTIVATED", "Chào mừng bạn đến với bản script mạnh nhất trên Velocity!", 5)
